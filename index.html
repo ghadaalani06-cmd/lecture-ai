@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LectureNotes – Record, Transcribe, Summarize</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f4;--card:#fff;--tx:#1b2420;--mu:#66736c;--ac:#1f7a52;--acx:#fff;--bd:#dfe5e0;--rec:#d6402f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111613;--card:#1a211d;--tx:#e8eee9;--mu:#8fa097;--ac:#3fb67f;--acx:#0c1a13;--bd:#2b362f;--rec:#ef6a58}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111613;--card:#1a211d;--tx:#e8eee9;--mu:#8fa097;--ac:#3fb67f;--acx:#0c1a13;--bd:#2b362f;--rec:#ef6a58}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+h1{font-size:1.35rem;margin:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;cursor:pointer}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+#rec{width:100%;padding:16px;font-size:1.1rem;background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:700}
+#rec.on{background:var(--rec);border-color:var(--rec);color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-inline-end:8px}
+#rec.on .dot{animation:b 1s infinite}@keyframes b{50%{opacity:.2}}
+#time{font-variant-numeric:tabular-nums;color:var(--mu)}
+textarea{width:100%;min-height:200px;resize:vertical;font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:12px;line-height:1.7}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:12px;min-height:48px;margin-top:10px}
+h2{font-size:1rem;margin:0 0 10px}
+.mu{color:var(--mu);font-size:.88rem}
+audio{width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1 id="t_title">LectureNotes</h1>
+  <div class="row"><button id="ui">العربية</button></div>
+</header>
+
+<div class="card">
+  <div class="row" style="margin-bottom:12px">
+    <label for="lang" id="t_lang" class="mu">Lecture language</label>
+    <select id="lang"><option value="en-US">English</option><option value="ar-AE">العربية</option></select>
+    <span id="time">00:00</span>
+  </div>
+  <button id="rec"><span class="dot"></span><span id="t_rec">Start recording</span></button>
+  <p class="mu" id="t_hint" style="margin:10px 0 0">Place your device near the speaker. Works best in Chrome or Edge; allow microphone access.</p>
+  <audio id="aud" controls hidden></audio>
+</div>
+
+<div class="card">
+  <h2 id="t_tr">Transcript</h2>
+  <textarea id="tx" placeholder=""></textarea>
+  <div class="row" style="margin-top:10px">
+    <button class="p" id="sum">Summarize</button>
+    <button id="trn">Translate</button>
+    <button id="dlt">Download text</button>
+    <button id="dla" hidden>Download audio</button>
+    <button id="clr">Clear</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2 id="t_sum">Summary (English + العربية)</h2>
+  <div class="out" id="sumout"></div>
+</div>
+<div class="card">
+  <h2 id="t_trh">Translation</h2>
+  <div class="out" id="trnout"></div>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const L={
+ en:{title:"LectureNotes",lang:"Lecture language",rec:"Start recording",stop:"Stop recording",hint:"Place your device near the speaker. Works best in Chrome or Edge; allow microphone access.",tr:"Transcript",ph:"Your live transcript appears here. You can also edit it or paste text.",sum:"Summarize",trn:"Translate",dlt:"Download text",dla:"Download audio",clr:"Clear",sh:"Summary (English + العربية)",th:"Translation",busy:"Working…",nomic:"Couldn’t access the microphone or speech recognition. Use Chrome/Edge and allow the mic, or paste text above.",empty:"Record or paste a transcript first.",err:"Something went wrong. Please try again."},
+ ar:{title:"ملاحظات المحاضرات",lang:"لغة المحاضرة",rec:"ابدأ التسجيل",stop:"أوقف التسجيل",hint:"ضع جهازك قرب المحاضر. يعمل بشكل أفضل في Chrome أو Edge؛ اسمح بالوصول إلى الميكروفون.",tr:"النص المكتوب",ph:"سيظهر النص المباشر هنا. يمكنك تعديله أو لصق نص.",sum:"لخّص",trn:"ترجم",dlt:"تنزيل النص",dla:"تنزيل الصوت",clr:"مسح",sh:"الملخص (English + العربية)",th:"الترجمة",busy:"جارٍ العمل…",nomic:"تعذّر الوصول إلى الميكروفون أو التعرف على الكلام. استخدم Chrome/Edge واسمح بالميكروفون، أو الصق النص أعلاه.",empty:"سجّل أو الصق نصاً أولاً.",err:"حدث خطأ. حاول مرة أخرى."}
+};
+let ui="en",recOn=false,rc=null,mr=null,chunks=[],blob=null,t0=0,timer=null,finalTxt="";
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+function applyUI(){
+ const s=L[ui];document.documentElement.lang=ui;document.documentElement.dir=ui==="ar"?"rtl":"ltr";
+ $("t_title").textContent=s.title;$("t_lang").textContent=s.lang;$("t_hint").textContent=s.hint;$("t_tr").textContent=s.tr;
+ $("tx").placeholder=s.ph;$("sum").textContent=s.sum;$("trn").textContent=s.trn;$("dlt").textContent=s.dlt;$("dla").textContent=s.dla;
+ $("clr").textContent=s.clr;$("t_sum").textContent=s.sh;$("t_trh").textContent=s.th;$("t_rec").textContent=recOn?s.stop:s.rec;
+ $("ui").textContent=ui==="en"?"العربية":"English";
+}
+$("ui").onclick=()=>{ui=ui==="en"?"ar":"en";applyUI();};
+
+function tick(){const d=Math.floor((Date.now()-t0)/1000);$("time").textContent=String(Math.floor(d/60)).padStart(2,"0")+":"+String(d%60).padStart(2,"0");}
+
+async function startRec(){
+ finalTxt=$("tx").value?$("tx").value.trim()+"\n":"";
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];mr=new MediaRecorder(stream);
+  mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  mr.onstop=()=>{stream.getTracks().forEach(t=>t.stop());blob=new Blob(chunks,{type:mr.mimeType||"audio/webm"});
+   $("aud").src=URL.createObjectURL(blob);$("aud").hidden=false;$("dla").hidden=false;};
+  mr.start(1000);
+ }catch(e){/* audio capture optional; transcription may still work */}
+ if(!SR){alert(L[ui].nomic);if(!mr){return;}}
+ recOn=true;
+ if(SR){
+  rc=new SR();rc.continuous=true;rc.interimResults=true;rc.lang=$("lang").value;
+  rc.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];
+    if(r.isFinal)finalTxt+=r[0].transcript.trim()+" ";else interim+=r[0].transcript;}
+   $("tx").value=finalTxt+interim;$("tx").scrollTop=$("tx").scrollHeight;};
+  rc.onend=()=>{if(recOn){try{rc.start();}catch(e){}}};
+  rc.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){alert(L[ui].nomic);}};
+  try{rc.start();}catch(e){}
+ }
+ t0=Date.now();timer=setInterval(tick,500);
+ $("rec").classList.add("on");$("t_rec").textContent=L[ui].stop;
+}
+function stopRec(){
+ recOn=false;clearInterval(timer);
+ try{rc&&rc.stop();}catch(e){}
+ try{mr&&mr.state!=="inactive"&&mr.stop();}catch(e){}
+ $("rec").classList.remove("on");$("t_rec").textContent=L[ui].rec;
+ $("tx").value=finalTxt.trim();
+}
+$("rec").onclick=()=>recOn?stopRec():startRec();
+
+async function ask(prompt,outEl,btn){
+ const text=$("tx").value.trim();
+ if(!text){outEl.textContent=L[ui].empty;return;}
+ btn.disabled=true;outEl.textContent=L[ui].busy;
+ try{
+  const r=await fetch("/api/ai",{method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({prompt:prompt+"\n\n<transcript>\n"+text+"\n</transcript>"})});
+  const j=await r.json();
+  outEl.textContent=r.ok?j.text:L[ui].err;
+ }catch(e){outEl.textContent=L[ui].err;}
+ finally{btn.disabled=false;}
+}
+$("sum").onclick=()=>ask(
+ "You are a note-taking assistant for a university student. The transcript below is from a lecture (it may be English, Arabic, or mixed, and may contain speech-recognition errors; fix obvious ones silently). Write a clear study summary: a one-line topic, 4–8 key points, important terms/definitions, and any action items or exam hints mentioned. Give the full summary first in English, then the same summary in Modern Standard Arabic under the heading ‘الملخص بالعربية’. Plain text, no markdown symbols other than simple dashes.",
+ $("sumout"),$("sum"));
+$("trn").onclick=()=>ask(
+ "Translate the lecture transcript below: if it is mainly Arabic, translate it into English; otherwise translate it into Arabic (Modern Standard). Keep technical terms accurate and add the original term in brackets when helpful. Output only the translation.",
+ $("trnout"),$("trn"));
+
+function save(name,data){
+ const u=URL.createObjectURL(data),l=document.createElement("a");
+ l.href=u;l.download=name;document.body.appendChild(l);l.click();l.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+$("dlt").onclick=()=>{
+ const body=$("tx").value+"\n\n--- Summary ---\n"+$("sumout").textContent+"\n\n--- Translation ---\n"+$("trnout").textContent;
+ save("lecture-notes.txt",new Blob([body],{type:"text/plain;charset=utf-8"}));
+};
+$("dla").onclick=()=>blob&&save("lecture-audio.webm",blob);
+$("clr").onclick=()=>{$("tx").value="";$("sumout").textContent="";$("trnout").textContent="";finalTxt="";$("time").textContent="00:00";};
+applyUI();
+</script>
+</body>
+</html>
